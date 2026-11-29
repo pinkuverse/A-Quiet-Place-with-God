@@ -295,3 +295,15 @@ html.dark .rte,html.dark .rtebar button,html.dark .exp-panel{background:#241820;
 .evrow .ev{font-size:14px}
 html.dark #cal-day{background:#2d1d26}
 @media(max-width:560px){.day{min-height:38px}}
+
+/* Round 12: bigger "stamp" icons on calendar days */
+.day{min-height:52px}
+.dots{gap:4px;margin-top:1px}
+.dot{min-width:28px;height:28px;transform:rotate(-6deg);box-shadow:0 0 0 1px #0002,0 2px 3px #6a4a8a30}
+.dot .stk{width:23px;height:23px}
+.dots.n2 .dot{min-width:23px;height:23px}.dots.n2 .dot .stk{width:19px;height:19px}
+.dots.n3 .dot{min-width:18px;height:18px}.dots.n3 .dot .stk{width:15px;height:15px}
+@media(max-width:560px){.day{min-height:46px}.dot{min-width:24px;height:24px}.dot .stk{width:19px;height:19px}}
+
+/* Round 13: centered calendar heading */
+#cal > h3,#cal > .note{text-align:center}
