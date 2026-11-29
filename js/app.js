@@ -239,7 +239,7 @@ const EDIT = {
   calendar: [['Date of my devotion', 'date', 0], ['Bible reading', 'input', 1], ['What God showed me', 'rich', 2]],
   prayers: [['Title of this prayer', 'input', 2], ['Prayer', 'rich', 0], ['Date of this request', 'date', 1]],
   notes: [['Title', 'input', 0], ['Note', 'rich', 1]],
-  inductive: [['Scripture', 'input', 0], ['Scripture text', 'area', 4], ['Observation', 'rich', 1], ['Questions', 'rich', 2], ['Timeless Discipline (my own quote)', 'area', 3]]
+  inductive: [['Scripture', 'input', 0], ['Scripture text', 'area', 4], ['Observation', 'rich', 1], ['Questions', 'rich', 2], ['Timeless Discipline (my own quote)', 'rich', 3]]
 };
 function editEntry(k, it) { // fix a typo: the drawer turns into the same fields you typed in
   const r = $('sheet-actions'), body = $('sheet-body');
@@ -642,7 +642,7 @@ function chatLoop() { // review bubbles pop up all around the login box, then fa
 }
 
 // ---- Inductive Bible study ----
-function fillQuote(el, quote, ref) { el.textContent = '“' + quote + '”'; if (ref) { const s = document.createElement('small'); s.textContent = '— ' + ref; el.appendChild(s); } }
+function fillQuote(el, quote, ref) { el.innerHTML = '“' + toHtml(quote) + '”'; if (ref) { const s = document.createElement('small'); s.textContent = '— ' + ref; el.appendChild(s); } }
 function ibCard() { const q = $('inductive4').value.trim(), c = $('ib-card'); c.hidden = !q; if (q) fillQuote(c, q, $('inductive1').value.trim()); }
 document.addEventListener('input', e => { if (e.target.id === 'inductive4' || e.target.id === 'inductive1') ibCard(); });
 async function ibLoad() {
@@ -718,7 +718,7 @@ function renderCal() {
     const list = evs.filter(e => e.d === ds).sort((a, c) => (a.t || '').localeCompare(c.t || ''));
     b.setAttribute('aria-label', ds + (list.length ? ', ' + list.length + ' event' + (list.length > 1 ? 's' : '') : ''));
     if (list.length) {
-      const row = document.createElement('div'); row.className = 'dots';
+      const row = document.createElement('div'); row.className = 'dots n' + Math.min(list.length, 3);
       list.slice(0, 3).forEach(e => row.appendChild(evDot(e)));
       if (list.length > 3) { const s = document.createElement('small'); s.textContent = '+' + (list.length - 3); row.appendChild(s); }
       b.appendChild(row);
@@ -780,8 +780,8 @@ const plain = s => htmlText(s).replace(/\s+/g, ' ');
 function describe(k, it) {
   if (k === 'inductive') {
     const [ref, obs, q, quote, scr] = it.v, sec = (t, b) => b ? '<h4>' + t + '</h4>' + b : '';
-    return {title: ref || 'Inductive study', text: quote ? '“' + quote + '”' : plain(obs) || plain(q) || plain(scr || ''),
-      html: sec('📖 Scripture', scr ? esc(scr).replace(/\n/g, '<br>') : '') + sec('🔍 Observation', obs ? toHtml(obs) : '') + sec('❓ Questions', q ? toHtml(q) : '') + sec('💡 Timeless Discipline', quote ? '“' + esc(quote) + '”' : '')};
+    return {title: ref || 'Inductive study', text: quote ? '“' + plain(quote) + '”' : plain(obs) || plain(q) || plain(scr || ''),
+      html: sec('📖 Scripture', scr ? esc(scr).replace(/\n/g, '<br>') : '') + sec('🔍 Observation', obs ? toHtml(obs) : '') + sec('❓ Questions', q ? toHtml(q) : '') + sec('💡 Timeless Discipline', quote ? '“' + toHtml(quote) + '”' : '')};
   }
   const d = describe0(k, it); d.html = toHtml(d.text || ''); d.text = plain(d.text || ''); return d;
 }
