@@ -161,6 +161,7 @@ function add(k) {
   ['calendar1', 'prayers2'].forEach(i => { if (!$(i).value) $(i).value = today(); });
   saveDraft();
   if (k === 'inductive') ibCard();
+  if (k === 'worship' && !v[0]) setTimeout(() => autoTitle(items[0]), 300);
   msg.textContent = 'Saved ♡';
   render(k);
 }
@@ -200,7 +201,7 @@ function card(k, it) {
   d.className = 'item' + (w ? '' : ' rc') + (it.done ? ' done' : '');
   if (w) {
     const h = document.createElement('h4'), l = document.createElement('a');
-    l.href = it.v[1]; l.target = '_blank'; l.rel = 'noopener noreferrer'; l.textContent = '\u266a ' + (it.v[0] || it.v[1]);
+    l.href = it.v[1]; l.target = '_blank'; l.rel = 'noopener noreferrer'; l.textContent = '\u266a ' + (it.v[0] || it.v[1]); l.dataset.song = it.id;
     h.appendChild(l); d.appendChild(h);
     const sp = embed(it.v[1]);
     if (sp) {
@@ -211,7 +212,8 @@ function card(k, it) {
     }
     const r = document.createElement('div'); r.className = 'row';
     const x = document.createElement('button'); x.className = 'mini'; x.textContent = 'Delete';
-    x.onclick = () => remove(k, it.id); r.appendChild(x); d.appendChild(r);
+    const ly = document.createElement('button'); ly.className = 'mini'; ly.dataset.ly = it.id; ly.textContent = it.ly ? '🎵 Lyrics ✓' : '🎵 Lyrics'; ly.onclick = () => openLyrics(it.id);
+    x.onclick = () => remove(k, it.id); r.append(ly, x); d.appendChild(r);
     return d;
   }
   const {title, text, meta} = describe(k, it); // compact row: tap it to open the drawer
@@ -919,6 +921,53 @@ function openExport(k, it) {
   }
   expMark(); $('exp').hidden = false; expPreview();
 }
+
+// ---- Worship: song name by itself + lyrics that open instantly ----
+function setSong(id, fn) { // change a song WITHOUT redrawing the list, so the player keeps playing
+  const a = load('worship'), it = a.find(x => x.id === id); if (!it) return null;
+  fn(it); save('worship', a);
+  const b = document.querySelector('#list-worship button[data-ly="' + id + '"]'); if (b) b.textContent = it.ly ? '🎵 Lyrics ✓' : '🎵 Lyrics';
+  const l = document.querySelector('#list-worship a[data-song="' + id + '"]'); if (l) l.textContent = '♪ ' + (it.v[0] || it.v[1]);
+  return it;
+}
+async function autoTitle(it) { // paste a Spotify or YouTube link without a name and the song name appears
+  const u = it.v[1], sp = /open\.spotify\.com/.test(u), yt = /youtu\.?be/.test(u);
+  if (it.v[0] || !(sp || yt)) return it.v[0] || '';
+  try {
+    const r = await fetch(sp ? 'https://open.spotify.com/oembed?url=' + encodeURIComponent(u) : 'https://www.youtube.com/oembed?format=json&url=' + encodeURIComponent(u));
+    const t = ((await r.json()).title || '').trim(); if (!t) return '';
+    setSong(it.id, x => { if (!x.v[0]) x.v[0] = t; }); return t;
+  } catch (e) { return ''; }
+}
+let lyId = null, lyEdit = false;
+function lyBox() {
+  if ($('ly')) return;
+  const d = document.createElement('div'); d.id = 'ly';
+  d.innerHTML = '<div class="ly-back"></div><div class="ly-panel"><h3 id="ly-title"></h3><div id="ly-find" class="row"></div><div id="ly-view" class="lyrics"></div><textarea id="ly-edit" placeholder="Paste the lyrics here. They stay with this song on this device, so next time they open instantly ♡"></textarea><div class="row" id="ly-actions"></div><p class="msg" id="ly-msg"></p></div>';
+  document.body.appendChild(d); d.firstChild.onclick = closeLyrics;
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && lyId) closeLyrics(); });
+}
+function showLyrics() {
+  const it = load('worship').find(x => x.id === lyId); if (!it) { closeLyrics(); return; }
+  const name = it.v[0] || '', q = encodeURIComponent((name || 'worship song') + ' lyrics'), has = !!it.ly && !lyEdit;
+  $('ly-title').textContent = '🎵 ' + (name || 'Song lyrics');
+  const find = $('ly-find'); find.textContent = '';
+  [['Find on Genius ↗', 'https://genius.com/search?q=' + q], ['Find on Google ↗', 'https://www.google.com/search?q=' + q]].forEach(([t, href]) => { const a = document.createElement('a'); a.className = 'mini'; a.textContent = t; a.href = href; a.target = '_blank'; a.rel = 'noopener noreferrer'; find.appendChild(a); });
+  $('ly-view').hidden = !has; $('ly-edit').hidden = has; find.hidden = has;
+  if (has) $('ly-view').textContent = it.ly; else $('ly-edit').value = it.ly || '';
+  const r = $('ly-actions'); r.textContent = '';
+  const b = (t, cls, fn) => { const e = document.createElement('button'); e.className = cls; e.textContent = t; e.onclick = fn; r.appendChild(e); };
+  if (has) b('✎ Edit lyrics', 'mini', () => { lyEdit = true; showLyrics(); });
+  else { b('Save lyrics ♡', 'action', () => { setSong(lyId, x => { x.ly = $('ly-edit').value.trim(); }); lyEdit = false; showLyrics(); }); if (it.ly) b('Cancel', 'mini', () => { lyEdit = false; showLyrics(); }); }
+  b('Close', 'mini', closeLyrics);
+  $('ly-msg').textContent = has ? '' : 'Tip: open a button above, copy the lyrics, then paste them here once. They are saved with this song.';
+}
+async function openLyrics(id) {
+  lyBox(); lyId = id; lyEdit = false; showLyrics(); $('ly').classList.add('open');
+  const it = load('worship').find(x => x.id === id);
+  if (it && !it.v[0]) { const t = await autoTitle(it); if (t && lyId === id && $('ly-edit').value === '' && !$('ly-edit').hidden) showLyrics(); }
+}
+function closeLyrics() { lyId = null; if ($('ly')) $('ly').classList.remove('open'); }
 
 // ---- Username warning, cat friend and cat cursor ----
 function checkName(id, msgId) {
