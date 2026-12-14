@@ -761,19 +761,20 @@ const FONTS = [['Quicksand', 'Quicksand', "'Quicksand',sans-serif"], ['Fredoka (
   ['Patrick Hand (neat)', 'Patrick Hand', "'Patrick Hand','Comic Sans MS',cursive"], ['Dancing Script (cursive)', 'Dancing Script', "'Dancing Script','Brush Script MT',cursive"],
   ['Merriweather (serif)', 'Merriweather', "'Merriweather',Georgia,serif"], ['Courier (typewriter)', 'Courier New', "'Courier New',monospace"]];
 const fontOf = s => { const m = /font-family:\s*([^;]+)/i.exec(String(s).replace(/["']/g, '')); return m ? FONTS.find(f => m[1].toLowerCase().includes(f[1].toLowerCase())) : null; };
-function cleanNode(n) {
+function cleanNode(n) { // keeps only safe formatting: fonts, bold, italic, underline, line breaks
   if (n.nodeType === 3) return esc(n.textContent);
   if (n.nodeType !== 1) return '';
   const t = n.tagName.toLowerCase();
   if (/^(script|style|iframe|object|embed|link|meta|svg)$/.test(t)) return '';
-  const kids = [...n.childNodes].map(cleanNode).join('');
   if (t === 'br') return '<br>';
-  if (t === 'b' || t === 'strong') return '<b>' + kids + '</b>';
-  if (t === 'i' || t === 'em') return '<i>' + kids + '</i>';
-  if (t === 'u') return '<u>' + kids + '</u>';
-  if (t === 'div' || t === 'p' || t === 'h4') return '<' + t + '>' + kids + '</' + t + '>';
-  if (t === 'span' || t === 'font') { const f = fontOf(t === 'font' ? 'font-family:' + (n.getAttribute('face') || '') : n.getAttribute('style') || ''); return f ? '<span style="font-family:' + f[2] + '">' + kids + '</span>' : kids; }
-  return kids;
+  let out = [...n.childNodes].map(cleanNode).join('');
+  const st = (n.getAttribute('style') || '').toLowerCase(), f = fontOf(t === 'font' ? 'font-family:' + (n.getAttribute('face') || '') : st);
+  if (f) out = '<span style="font-family:' + f[2] + '">' + out + '</span>';
+  if (t === 'b' || t === 'strong' || /font-weight:\s*(bold|[6-9]00)/.test(st)) out = '<b>' + out + '</b>';
+  if (t === 'i' || t === 'em' || /font-style:\s*italic/.test(st)) out = '<i>' + out + '</i>';
+  if (t === 'u' || /text-decoration[^;]*underline/.test(st)) out = '<u>' + out + '</u>';
+  if (t === 'div' || t === 'p' || t === 'h4') out = '<' + t + '>' + out + '</' + t + '>';
+  return out;
 }
 const cleanHtml = html => cleanNode(new DOMParser().parseFromString('<body>' + html, 'text/html').body);
 const toHtml = s => { s = s || ''; return /<(b|i|u|br|div|p|span|strong|em|h4|font)\b/i.test(s) ? cleanHtml(s) : esc(s).replace(/\n/g, '<br>'); };
@@ -799,9 +800,10 @@ function makeRte(ed) {
     saved = s.getRangeAt(0).cloneRange();
     bar.querySelectorAll('button').forEach(b => { try { b.classList.toggle('on', document.queryCommandState(b.dataset.c)); } catch (e) {} });
   });
-  const run = (cmd, val) => { if (document.activeElement !== ed) { ed.focus(); if (saved) { const s = getSelection(); s.removeAllRanges(); s.addRange(saved); } } document.execCommand('styleWithCSS', false, cmd === 'fontName'); document.execCommand(cmd, false, val); };
+  const run = (cmd, val) => { if (document.activeElement !== ed) { ed.focus(); if (saved) { const s = getSelection(); s.removeAllRanges(); s.addRange(saved); } } document.execCommand('styleWithCSS', false, cmd === 'fontName'); document.execCommand(cmd, false, val); document.execCommand('styleWithCSS', false, false); };
   [['bold', 'B'], ['italic', 'I'], ['underline', 'U']].forEach(([c, t]) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.c = c; b.textContent = t; b.title = c; b.style.fontStyle = c === 'italic' ? 'italic' : ''; b.style.textDecoration = c === 'underline' ? 'underline' : ''; b.onmousedown = e => e.preventDefault(); b.onclick = () => run(c); bar.appendChild(b); });
   sel.onchange = () => { if (sel.value) run('fontName', sel.value); sel.value = ''; };
+  ed.addEventListener('focus', () => document.execCommand('styleWithCSS', false, false)); // keyboard shortcuts (Ctrl+B / I / U) write plain <b> <i> <u>
   ed.addEventListener('paste', e => { e.preventDefault(); document.execCommand('insertText', false, (e.clipboardData || window.clipboardData).getData('text/plain')); });
   ed.parentNode.insertBefore(bar, ed);
 }
