@@ -320,3 +320,10 @@ html.dark #cal-day{background:#2d1d26}
 #ly-edit{min-height:260px}
 a.mini{text-decoration:none}
 html.dark .ly-panel{background:#2d1d26}
+
+/* Round 15: a smaller calendar */
+#cal > *{max-width:470px}
+.day{min-height:46px;padding:2px 3px}
+.dot{min-width:24px;height:24px}.dot .stk{width:19px;height:19px}
+.dots.n2 .dot{min-width:20px;height:20px}.dots.n2 .dot .stk{width:16px;height:16px}
+.dots.n3 .dot{min-width:16px;height:16px}.dots.n3 .dot .stk{width:13px;height:13px}
