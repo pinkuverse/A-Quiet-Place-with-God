@@ -105,7 +105,7 @@ async function readBible(book, ch) {
     const btn = (label, fn) => { const b = document.createElement('button'); b.className = 'mini'; b.textContent = label; b.onclick = fn; nav.appendChild(b); };
     if (c > 1) btn('◀ Chapter ' + (c - 1), () => readBible(bi, c - 1));
     if (c < d[bi].chapters.length) btn('Chapter ' + (c + 1) + ' ▶', () => readBible(bi, c + 1));
-    btn('Use this passage ♡', () => { $('bible1').value = ref; saveDraft(); $('msg-bible').textContent = 'Added to "Today\'s Reading" below ♡'; });
+    btn('Use this passage ♡', () => { $('calendar2').value = ref; saveDraft(); $('msg-calendar').textContent = 'Added to your Bible reading ♡'; });
     out.append(h, box, nav);
   } catch (e) { out.textContent = "Couldn't load the Bible text. Check your connection and try again."; }
 }
